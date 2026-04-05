@@ -7,13 +7,13 @@ from pathlib import Path
 import click
 import requests
 
+from oda.client import BASE_URL
+
 CONFIG_DIR = Path(
     os.environ.get("ODA_CONFIG_DIR", "~/.config/oda")
 ).expanduser()
 
 SESSION_FILE = CONFIG_DIR / "session.json"
-
-BASE_URL = "https://oda.com"
 
 _STANDARD_HEADERS = {
     "x-country": "no",
@@ -81,7 +81,7 @@ def login(email: str, password: str) -> requests.Session:
     resp = session.post(
         f"{BASE_URL}/api/v1/user/login/",
         json={"username": email, "password": password},
-        headers={"x-csrftoken": csrftoken, "content-type": "application/json"},
+        headers={"x-csrftoken": csrftoken},
     )
     if not resp.ok:
         click.echo(f"Login failed: {resp.status_code}", err=True)
