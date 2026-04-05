@@ -69,19 +69,26 @@ def login(email: str, password: str) -> requests.Session:
     session = requests.Session()
     session.headers.update(_STANDARD_HEADERS)
 
-    # Step 1: GET homepage to receive csrftoken cookie
-    resp = session.get(f"{BASE_URL}/")
+    # Step 1: GET the login page — this sets the csrftoken cookie.
+    # Note: GET / does NOT set csrftoken; only the login page does.
+    login_page_url = f"{BASE_URL}/no/user/login/"
+    resp = session.get(login_page_url)
     if not resp.ok:
         click.echo(f"Failed to reach Oda.no: {resp.status_code}", err=True)
         sys.exit(1)
 
     csrftoken = session.cookies.get("csrftoken", "")
 
-    # Step 2: POST login with credentials and CSRF token
+    # Step 2: POST login with credentials, CSRF token, and required Referer/Origin.
+    # Django CSRF validates both the x-csrftoken header and the Referer header.
     resp = session.post(
         f"{BASE_URL}/api/v1/user/login/",
         json={"username": email, "password": password},
-        headers={"x-csrftoken": csrftoken},
+        headers={
+            "x-csrftoken": csrftoken,
+            "referer": login_page_url,
+            "origin": BASE_URL,
+        },
     )
     if not resp.ok:
         click.echo(f"Login failed: {resp.status_code}", err=True)

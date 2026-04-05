@@ -30,7 +30,8 @@ class TestLogin:
         runner = CliRunner()
         with patch("oda.cli.do_login") as mock_login:
             mock_login.return_value = make_session()
-            result = runner.invoke(main, ["login"], input="user@example.com\nsecret\n")
+            result = runner.invoke(main, ["login"], input="user@example.com\nsecret\n",
+                                   env={"ODA_EMAIL": "", "ODA_PASSWORD": ""})
         mock_login.assert_called_once_with("user@example.com", "secret")
         assert result.exit_code == 0
 

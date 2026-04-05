@@ -102,7 +102,7 @@ class TestLoadSession:
 class TestLogin:
     @rsps_lib.activate
     def test_gets_csrf_then_posts_login(self, tmp_path):
-        rsps_lib.add(rsps_lib.GET, "https://oda.com/", status=200,
+        rsps_lib.add(rsps_lib.GET, "https://oda.com/no/user/login/", status=200,
                      headers={"Set-Cookie": "csrftoken=testcsrf; Path=/"})
         rsps_lib.add(rsps_lib.POST, "https://oda.com/api/v1/user/login/", status=200,
                      json={"id": 1, "email": "user@example.com"},
@@ -119,7 +119,7 @@ class TestLogin:
 
     @rsps_lib.activate
     def test_login_sends_csrftoken_header(self, tmp_path):
-        rsps_lib.add(rsps_lib.GET, "https://oda.com/", status=200,
+        rsps_lib.add(rsps_lib.GET, "https://oda.com/no/user/login/", status=200,
                      headers={"Set-Cookie": "csrftoken=testcsrf; Path=/"})
         rsps_lib.add(rsps_lib.POST, "https://oda.com/api/v1/user/login/", status=200,
                      json={}, headers={"Set-Cookie": "sessionid=sess123; Path=/"})
@@ -132,7 +132,7 @@ class TestLogin:
 
     @rsps_lib.activate
     def test_login_saves_session(self, tmp_path):
-        rsps_lib.add(rsps_lib.GET, "https://oda.com/", status=200,
+        rsps_lib.add(rsps_lib.GET, "https://oda.com/no/user/login/", status=200,
                      headers={"Set-Cookie": "csrftoken=testcsrf; Path=/"})
         rsps_lib.add(rsps_lib.POST, "https://oda.com/api/v1/user/login/", status=200,
                      json={}, headers={"Set-Cookie": "sessionid=sess123; Path=/"})
@@ -146,7 +146,7 @@ class TestLogin:
 
     @rsps_lib.activate
     def test_login_exits_on_failed_login_response(self, tmp_path):
-        rsps_lib.add(rsps_lib.GET, "https://oda.com/", status=200,
+        rsps_lib.add(rsps_lib.GET, "https://oda.com/no/user/login/", status=200,
                      headers={"Set-Cookie": "csrftoken=testcsrf; Path=/"})
         rsps_lib.add(rsps_lib.POST, "https://oda.com/api/v1/user/login/", status=401,
                      json={"detail": "Invalid credentials"})
@@ -161,7 +161,7 @@ class TestLogin:
 
     @rsps_lib.activate
     def test_login_exits_if_homepage_unreachable(self, tmp_path):
-        rsps_lib.add(rsps_lib.GET, "https://oda.com/", status=503)
+        rsps_lib.add(rsps_lib.GET, "https://oda.com/no/user/login/", status=503)
 
         with patch("oda.auth.CONFIG_DIR", tmp_path), \
              patch("oda.auth.SESSION_FILE", tmp_path / "session.json"):
