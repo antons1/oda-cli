@@ -24,6 +24,17 @@ def _csrftoken(session: requests.Session) -> str:
     return token
 
 
+def _normalize_product(p: dict) -> dict:
+    """Normalize a product dict (either from attributes or direct product fields)."""
+    return {
+        "id": p["id"],
+        "name": p.get("full_name", ""),
+        "price": p.get("gross_price"),
+        "unit_price": p.get("gross_unit_price"),
+        "unit": p.get("unit_price_quantity_abbreviation"),
+    }
+
+
 def search(session: requests.Session, query: str) -> list[dict]:
     """Search Oda for products matching query. Returns normalized product list."""
     resp = session.get(
@@ -31,18 +42,82 @@ def search(session: requests.Session, query: str) -> list[dict]:
         params={"q": query, "type": "product"},
     )
     _check_response(resp)
-    data = resp.json()
+    return [_normalize_product(item["attributes"]) for item in resp.json().get("items", [])]
+
+
+def get_recommended(session: requests.Session) -> list[dict]:
+    """Return 'Ditt Oda' product groups (likely-to-buy and most-purchased)."""
+    resp = session.get(f"{BASE_URL}/api/v1/products/recommended/")
+    _check_response(resp)
     return [
         {
-            "id": item["attributes"]["id"],
-            "type": item["type"],
-            "name": item["attributes"].get("full_name", ""),
-            "price": item["attributes"].get("gross_price"),
-            "unit_price": item["attributes"].get("gross_unit_price"),
-            "unit": item["attributes"].get("unit_price_quantity_abbreviation"),
+            "group_id": group["id"],
+            "group_title": group["title"],
+            "products": [_normalize_product(p) for p in group.get("products", [])],
         }
-        for item in data.get("items", [])
+        for group in resp.json().get("groups", [])
     ]
+
+
+def get_bonus(session: requests.Session) -> list[dict]:
+    """Return products currently giving 10% bonus."""
+    resp = session.get(
+        f"{BASE_URL}/api/v1/search/mixed/",
+        params={"q": "", "type": "product", "bonus": "true"},
+    )
+    _check_response(resp)
+    return [_normalize_product(item["attributes"]) for item in resp.json().get("items", [])]
+
+
+def get_offers(session: requests.Session) -> list[dict]:
+    """Return products currently on sale, with deal description."""
+    resp = session.get(
+        f"{BASE_URL}/api/v1/search/mixed/",
+        params={"q": "", "type": "product", "on_sale": "true"},
+    )
+    _check_response(resp)
+    result = []
+    for item in resp.json().get("items", []):
+        a = item["attributes"]
+        p = _normalize_product(a)
+        promotion = a.get("promotion") or {}
+        discount = a.get("discount") or {}
+        p["deal"] = promotion.get("title") or discount.get("description_short") or ""
+        result.append(p)
+    return result
+
+
+def get_orders(session: requests.Session) -> list[dict]:
+    """Return a flat list of recent orders."""
+    resp = session.get(f"{BASE_URL}/api/v1/orders/")
+    _check_response(resp)
+    orders = []
+    for month in resp.json().get("results", []):
+        for order in month.get("orders", []):
+            delivery = order.get("delivery") or {}
+            orders.append({
+                "order_number": order["order_number"],
+                "delivery_time": delivery.get("delivery_time", ""),
+                "gross_amount": order.get("gross_amount"),
+                "currency": order.get("currency", "NOK"),
+            })
+    return orders
+
+
+def get_order(session: requests.Session, order_number: str) -> list[dict]:
+    """Return items from a specific order."""
+    resp = session.get(f"{BASE_URL}/api/v1/orders/{order_number}/")
+    _check_response(resp)
+    items = []
+    for group in resp.json().get("items", {}).get("item_groups", []):
+        for item in group.get("items", []):
+            items.append({
+                "product_id": item["product_id"],
+                "description": item.get("description", ""),
+                "quantity": item.get("quantity"),
+                "gross_amount": item.get("gross_amount"),
+            })
+    return items
 
 
 def get_cart(session: requests.Session) -> list[dict]:

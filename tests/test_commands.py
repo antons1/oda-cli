@@ -13,6 +13,27 @@ PRODUCTS = [
      "unit_price": "20.57", "unit": "l"},
 ]
 
+OFFERS = [
+    {"id": 291, "name": "FREIA Helnøtt", "price": "29.90",
+     "unit_price": "149.50", "unit": "kg", "deal": "2 for 49 kr"},
+]
+
+RECOMMENDED_GROUPS = [
+    {
+        "group_id": "likely-to-buy-products",
+        "group_title": "Varer vi tror du trenger nå",
+        "products": PRODUCTS,
+    }
+]
+
+ORDERS = [
+    {"order_number": "tk5az2", "delivery_time": "lørdag 5. april", "gross_amount": 542.5, "currency": "NOK"},
+]
+
+ORDER_ITEMS = [
+    {"product_id": 132, "description": "Tine Lettmelk 1,75 l", "quantity": 2.0, "gross_amount": 72.0},
+]
+
 CART_ITEMS = [
     {"product_id": 132, "name": "Tine Lettmelk 1,75 l", "quantity": 2, "price": "72.00"},
 ]
@@ -127,6 +148,73 @@ class TestCartAdd:
             runner.invoke(main, ["cart", "add", "132"])
         _, product_id = mock_add.call_args[0]
         assert isinstance(product_id, int)
+
+
+class TestRecommended:
+    def test_outputs_group_titles_and_products(self):
+        runner = CliRunner()
+        with patch("oda.cli.get_session", return_value=make_session()), \
+             patch("oda.cli.get_recommended", return_value=RECOMMENDED_GROUPS):
+            result = runner.invoke(main, ["recommended"])
+        assert "Varer vi tror du trenger nå" in result.output
+        assert "Tine Lettmelk" in result.output
+        assert result.exit_code == 0
+
+    def test_json_flag(self):
+        runner = CliRunner()
+        with patch("oda.cli.get_session", return_value=make_session()), \
+             patch("oda.cli.get_recommended", return_value=RECOMMENDED_GROUPS):
+            result = runner.invoke(main, ["--json", "recommended"])
+        data = json.loads(result.output)
+        assert data[0]["group_id"] == "likely-to-buy-products"
+
+
+class TestBonus:
+    def test_outputs_products(self):
+        runner = CliRunner()
+        with patch("oda.cli.get_session", return_value=make_session()), \
+             patch("oda.cli.get_bonus", return_value=PRODUCTS):
+            result = runner.invoke(main, ["bonus"])
+        assert "Tine Lettmelk" in result.output
+        assert result.exit_code == 0
+
+
+class TestTilbud:
+    def test_outputs_products_with_deal(self):
+        runner = CliRunner()
+        with patch("oda.cli.get_session", return_value=make_session()), \
+             patch("oda.cli.get_offers", return_value=OFFERS):
+            result = runner.invoke(main, ["tilbud"])
+        assert "FREIA Helnøtt" in result.output
+        assert "2 for 49 kr" in result.output
+        assert result.exit_code == 0
+
+
+class TestOrders:
+    def test_lists_orders(self):
+        runner = CliRunner()
+        with patch("oda.cli.get_session", return_value=make_session()), \
+             patch("oda.cli.get_orders", return_value=ORDERS):
+            result = runner.invoke(main, ["orders"])
+        assert "tk5az2" in result.output
+        assert result.exit_code == 0
+
+    def test_shows_order_items_with_order_number(self):
+        runner = CliRunner()
+        with patch("oda.cli.get_session", return_value=make_session()), \
+             patch("oda.cli.get_order", return_value=ORDER_ITEMS) as mock_get:
+            result = runner.invoke(main, ["orders", "tk5az2"])
+        mock_get.assert_called_once_with(ANY, "tk5az2")
+        assert "Tine Lettmelk" in result.output
+        assert result.exit_code == 0
+
+    def test_json_flag_orders_list(self):
+        runner = CliRunner()
+        with patch("oda.cli.get_session", return_value=make_session()), \
+             patch("oda.cli.get_orders", return_value=ORDERS):
+            result = runner.invoke(main, ["--json", "orders"])
+        data = json.loads(result.output)
+        assert data[0]["order_number"] == "tk5az2"
 
 
 class TestCartRemove:

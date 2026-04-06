@@ -3,8 +3,17 @@ import os
 import click
 
 from oda.auth import login as do_login, get_session
-from oda.client import search as search_products, get_cart, add_to_cart, remove_from_cart
-from oda.formatter import format_search_results, format_cart
+from oda.client import (
+    search as search_products,
+    get_recommended, get_bonus, get_offers,
+    get_orders, get_order,
+    get_cart, add_to_cart, remove_from_cart,
+)
+from oda.formatter import (
+    format_search_results, format_offers, format_recommended,
+    format_orders, format_order_items,
+    format_cart,
+)
 from oda.output import output
 
 
@@ -45,6 +54,62 @@ def search(ctx, query):
         output(results)
     else:
         click.echo(format_search_results(results))
+
+
+@main.command()
+@click.pass_context
+def recommended(ctx):
+    """Show 'Ditt Oda' — products you usually buy."""
+    session = get_session()
+    groups = get_recommended(session)
+    if _use_json(ctx):
+        output(groups)
+    else:
+        click.echo(format_recommended(groups))
+
+
+@main.command()
+@click.pass_context
+def bonus(ctx):
+    """Show products currently giving 10% bonus."""
+    session = get_session()
+    products = get_bonus(session)
+    if _use_json(ctx):
+        output(products)
+    else:
+        click.echo(format_search_results(products))
+
+
+@main.command()
+@click.pass_context
+def tilbud(ctx):
+    """Show products currently on sale."""
+    session = get_session()
+    products = get_offers(session)
+    if _use_json(ctx):
+        output(products)
+    else:
+        click.echo(format_offers(products))
+
+
+@main.command()
+@click.argument("order_number", required=False)
+@click.pass_context
+def orders(ctx, order_number):
+    """List recent orders, or show items in a specific order."""
+    session = get_session()
+    if order_number:
+        items = get_order(session, order_number)
+        if _use_json(ctx):
+            output(items)
+        else:
+            click.echo(format_order_items(items))
+    else:
+        order_list = get_orders(session)
+        if _use_json(ctx):
+            output(order_list)
+        else:
+            click.echo(format_orders(order_list))
 
 
 @main.group()

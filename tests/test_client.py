@@ -5,7 +5,11 @@ import requests
 import responses as rsps_lib
 
 from oda.auth import _STANDARD_HEADERS
-from oda.client import search, get_cart, add_to_cart, remove_from_cart
+from oda.client import (
+    search, get_recommended, get_bonus, get_offers,
+    get_orders, get_order,
+    get_cart, add_to_cart, remove_from_cart,
+)
 
 
 def make_session():
@@ -215,3 +219,259 @@ class TestRemoveFromCart:
                      json={}, status=200)
         remove_from_cart(make_session(), 132)
         assert rsps_lib.calls[1].request.headers.get("x-csrftoken") == "testcsrf"
+
+
+RECOMMENDED_RESPONSE = {
+    "groups": [
+        {
+            "id": "likely-to-buy-products",
+            "title": "Varer vi tror du trenger nå",
+            "products": [
+                {
+                    "id": 132,
+                    "full_name": "Tine Lettmelk 1,75 l",
+                    "gross_price": "36.00",
+                    "gross_unit_price": "20.57",
+                    "unit_price_quantity_abbreviation": "l",
+                }
+            ],
+        },
+        {
+            "id": "most-purchased-products",
+            "title": "Varer du pleier å handle",
+            "products": [
+                {
+                    "id": 437,
+                    "full_name": "Tine Helmelk",
+                    "gross_price": "23.50",
+                    "gross_unit_price": "23.50",
+                    "unit_price_quantity_abbreviation": "l",
+                }
+            ],
+        },
+    ]
+}
+
+OFFERS_RESPONSE = {
+    "type": "product",
+    "attributes": {},
+    "items": [
+        {
+            "id": 291,
+            "type": "product",
+            "attributes": {
+                "id": 291,
+                "full_name": "FREIA Helnøtt",
+                "gross_price": "29.90",
+                "gross_unit_price": "149.50",
+                "unit_price_quantity_abbreviation": "kg",
+                "promotion": {"title": "2 for 49 kr", "description_short": "2 for 49 kr"},
+                "discount": None,
+            },
+        }
+    ],
+    "filters": [],
+}
+
+ORDERS_RESPONSE = {
+    "get_more_url": None,
+    "has_more": False,
+    "results": [
+        {
+            "name": "April",
+            "type": "month",
+            "orders": [
+                {
+                    "order_number": "tk5az2",
+                    "delivery": {"delivery_time": "lørdag 5. april, 10:00"},
+                    "gross_amount": 542.5,
+                    "currency": "NOK",
+                    "status": {},
+                    "bonus": None,
+                    "last_changed_time": None,
+                    "invoice_links": [],
+                }
+            ],
+        }
+    ],
+}
+
+ORDER_DETAIL_RESPONSE = {
+    "info": {},
+    "summary": {},
+    "items": {
+        "product_count": 2,
+        "product_count_delivered": 2,
+        "item_groups": [
+            {
+                "type": "delivered",
+                "name": "Levert",
+                "items": [
+                    {
+                        "product_id": 132,
+                        "description": "Tine Lettmelk 1,75 l",
+                        "quantity": 2.0,
+                        "gross_amount": 72.0,
+                        "currency": "NOK",
+                    }
+                ],
+            }
+        ],
+        "alert_banner": None,
+        "extra_item_groups": [],
+    },
+    "recipes": [],
+    "dinner_lists": [],
+    "active_survey_id": None,
+    "options": {},
+}
+
+
+class TestGetRecommended:
+    @rsps_lib.activate
+    def test_calls_correct_url(self):
+        rsps_lib.add(rsps_lib.GET,
+                     "https://oda.com/api/v1/products/recommended/",
+                     json=RECOMMENDED_RESPONSE, status=200)
+        get_recommended(make_session())
+        assert rsps_lib.calls[0].request.url == \
+            "https://oda.com/api/v1/products/recommended/"
+
+    @rsps_lib.activate
+    def test_returns_groups_with_products(self):
+        rsps_lib.add(rsps_lib.GET,
+                     "https://oda.com/api/v1/products/recommended/",
+                     json=RECOMMENDED_RESPONSE, status=200)
+        groups = get_recommended(make_session())
+        assert len(groups) == 2
+        assert groups[0]["group_id"] == "likely-to-buy-products"
+        assert groups[0]["group_title"] == "Varer vi tror du trenger nå"
+        assert groups[0]["products"][0]["id"] == 132
+
+    @rsps_lib.activate
+    def test_exits_on_401(self):
+        rsps_lib.add(rsps_lib.GET,
+                     "https://oda.com/api/v1/products/recommended/",
+                     status=401)
+        with pytest.raises(SystemExit) as exc_info:
+            get_recommended(make_session())
+        assert exc_info.value.code == 1
+
+
+class TestGetBonus:
+    @rsps_lib.activate
+    def test_calls_correct_url(self):
+        rsps_lib.add(rsps_lib.GET,
+                     "https://oda.com/api/v1/search/mixed/",
+                     json=SEARCH_RESPONSE, status=200)
+        get_bonus(make_session())
+        assert "bonus=true" in rsps_lib.calls[0].request.url
+        assert "type=product" in rsps_lib.calls[0].request.url
+
+    @rsps_lib.activate
+    def test_returns_normalized_products(self):
+        rsps_lib.add(rsps_lib.GET,
+                     "https://oda.com/api/v1/search/mixed/",
+                     json=SEARCH_RESPONSE, status=200)
+        products = get_bonus(make_session())
+        assert len(products) == 2
+        assert products[0]["id"] == 132
+
+
+class TestGetOffers:
+    @rsps_lib.activate
+    def test_calls_correct_url(self):
+        rsps_lib.add(rsps_lib.GET,
+                     "https://oda.com/api/v1/search/mixed/",
+                     json=OFFERS_RESPONSE, status=200)
+        get_offers(make_session())
+        assert "on_sale=true" in rsps_lib.calls[0].request.url
+
+    @rsps_lib.activate
+    def test_includes_deal_from_promotion(self):
+        rsps_lib.add(rsps_lib.GET,
+                     "https://oda.com/api/v1/search/mixed/",
+                     json=OFFERS_RESPONSE, status=200)
+        products = get_offers(make_session())
+        assert products[0]["deal"] == "2 for 49 kr"
+
+    @rsps_lib.activate
+    def test_includes_deal_from_discount_when_no_promotion(self):
+        response = {
+            "type": "product",
+            "attributes": {},
+            "items": [
+                {
+                    "id": 100,
+                    "type": "product",
+                    "attributes": {
+                        "id": 100,
+                        "full_name": "Test",
+                        "gross_price": "10.00",
+                        "gross_unit_price": "10.00",
+                        "unit_price_quantity_abbreviation": "kg",
+                        "promotion": None,
+                        "discount": {"description_short": "Salg!"},
+                    },
+                }
+            ],
+            "filters": [],
+        }
+        rsps_lib.add(rsps_lib.GET,
+                     "https://oda.com/api/v1/search/mixed/",
+                     json=response, status=200)
+        products = get_offers(make_session())
+        assert products[0]["deal"] == "Salg!"
+
+
+class TestGetOrders:
+    @rsps_lib.activate
+    def test_calls_correct_url(self):
+        rsps_lib.add(rsps_lib.GET, "https://oda.com/api/v1/orders/",
+                     json=ORDERS_RESPONSE, status=200)
+        get_orders(make_session())
+        assert rsps_lib.calls[0].request.url == "https://oda.com/api/v1/orders/"
+
+    @rsps_lib.activate
+    def test_returns_flat_order_list(self):
+        rsps_lib.add(rsps_lib.GET, "https://oda.com/api/v1/orders/",
+                     json=ORDERS_RESPONSE, status=200)
+        orders = get_orders(make_session())
+        assert len(orders) == 1
+        assert orders[0]["order_number"] == "tk5az2"
+        assert orders[0]["gross_amount"] == 542.5
+        assert orders[0]["delivery_time"] == "lørdag 5. april, 10:00"
+
+    @rsps_lib.activate
+    def test_exits_on_401(self):
+        rsps_lib.add(rsps_lib.GET, "https://oda.com/api/v1/orders/", status=401)
+        with pytest.raises(SystemExit) as exc_info:
+            get_orders(make_session())
+        assert exc_info.value.code == 1
+
+
+class TestGetOrder:
+    @rsps_lib.activate
+    def test_calls_correct_url(self):
+        rsps_lib.add(rsps_lib.GET, "https://oda.com/api/v1/orders/tk5az2/",
+                     json=ORDER_DETAIL_RESPONSE, status=200)
+        get_order(make_session(), "tk5az2")
+        assert rsps_lib.calls[0].request.url == "https://oda.com/api/v1/orders/tk5az2/"
+
+    @rsps_lib.activate
+    def test_returns_flattened_items(self):
+        rsps_lib.add(rsps_lib.GET, "https://oda.com/api/v1/orders/tk5az2/",
+                     json=ORDER_DETAIL_RESPONSE, status=200)
+        items = get_order(make_session(), "tk5az2")
+        assert len(items) == 1
+        assert items[0]["product_id"] == 132
+        assert items[0]["description"] == "Tine Lettmelk 1,75 l"
+        assert items[0]["quantity"] == 2.0
+        assert items[0]["gross_amount"] == 72.0
+
+    @rsps_lib.activate
+    def test_exits_on_401(self):
+        rsps_lib.add(rsps_lib.GET, "https://oda.com/api/v1/orders/tk5az2/", status=401)
+        with pytest.raises(SystemExit) as exc_info:
+            get_order(make_session(), "tk5az2")
+        assert exc_info.value.code == 1
