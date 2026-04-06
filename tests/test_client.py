@@ -1,4 +1,5 @@
 import json
+from datetime import date
 
 import pytest
 import requests
@@ -7,7 +8,7 @@ import responses as rsps_lib
 from oda.auth import _STANDARD_HEADERS
 from oda.client import (
     search, get_recommended, get_bonus, get_offers,
-    get_orders, get_order,
+    get_orders, get_order, _parse_month_group,
     get_cart, add_to_cart, remove_from_cart,
 )
 
@@ -424,6 +425,46 @@ class TestGetOffers:
         assert products[0]["deal"] == "Salg!"
 
 
+class TestParseMonthGroup:
+    def test_month_without_year_uses_current_year(self):
+        assert _parse_month_group("April", 2026) == date(2026, 4, 1)
+
+    def test_month_with_explicit_year(self):
+        assert _parse_month_group("Desember 2025", 2026) == date(2025, 12, 1)
+
+    def test_all_norwegian_months(self):
+        for name, expected_month in [
+            ("Januar", 1), ("Februar", 2), ("Mars", 3), ("April", 4),
+            ("Mai", 5), ("Juni", 6), ("Juli", 7), ("August", 8),
+            ("September", 9), ("Oktober", 10), ("November", 11), ("Desember", 12),
+        ]:
+            assert _parse_month_group(name, 2026).month == expected_month
+
+
+ORDERS_RESPONSE_PAGE2 = {
+    "get_more_url": None,
+    "has_more": False,
+    "results": [
+        {
+            "name": "Oktober 2025",
+            "type": "month",
+            "orders": [
+                {
+                    "order_number": "old123",
+                    "delivery": {"delivery_time": "ons 1. oktober, 10:00"},
+                    "gross_amount": 300.0,
+                    "currency": "NOK",
+                    "status": {},
+                    "bonus": None,
+                    "last_changed_time": None,
+                    "invoice_links": [],
+                }
+            ],
+        }
+    ],
+}
+
+
 class TestGetOrders:
     @rsps_lib.activate
     def test_calls_correct_url(self):
@@ -441,6 +482,51 @@ class TestGetOrders:
         assert orders[0]["order_number"] == "tk5az2"
         assert orders[0]["gross_amount"] == 542.5
         assert orders[0]["delivery_time"] == "lørdag 5. april, 10:00"
+
+    @rsps_lib.activate
+    def test_to_date_passed_as_through_date(self):
+        rsps_lib.add(rsps_lib.GET, "https://oda.com/api/v1/orders/",
+                     json=ORDERS_RESPONSE, status=200)
+        get_orders(make_session(), to_date=date(2025, 12, 31))
+        assert "through-date=2025-12-31" in rsps_lib.calls[0].request.url
+
+    @rsps_lib.activate
+    def test_from_date_filters_older_months(self):
+        # Page 1 has April 2026; page 2 has Oktober 2025. from_date=2026-01-01 should stop after page 1.
+        page1 = {
+            "get_more_url": "https://oda.com/api/v1/orders/?through-date=2025-12-31",
+            "has_more": True,
+            "results": [{"name": "April", "type": "month", "orders": [
+                {"order_number": "tk5az2", "delivery": {"delivery_time": "i dag"},
+                 "gross_amount": 542.5, "currency": "NOK", "status": {}, "bonus": None,
+                 "last_changed_time": None, "invoice_links": []}
+            ]}],
+        }
+        rsps_lib.add(rsps_lib.GET, "https://oda.com/api/v1/orders/", json=page1, status=200)
+        orders = get_orders(make_session(), from_date=date(2026, 1, 1))
+        assert len(orders) == 1
+        assert orders[0]["order_number"] == "tk5az2"
+        assert len(rsps_lib.calls) == 1  # did not fetch page 2
+
+    @rsps_lib.activate
+    def test_from_date_fetches_next_page_when_needed(self):
+        # from_date=2025-10-01: need page 2 because cursor 2025-12-31 > from_date
+        page1 = {
+            "get_more_url": "https://oda.com/api/v1/orders/?through-date=2025-12-31",
+            "has_more": True,
+            "results": [{"name": "April", "type": "month", "orders": [
+                {"order_number": "tk5az2", "delivery": {"delivery_time": "i dag"},
+                 "gross_amount": 542.5, "currency": "NOK", "status": {}, "bonus": None,
+                 "last_changed_time": None, "invoice_links": []}
+            ]}],
+        }
+        rsps_lib.add(rsps_lib.GET, "https://oda.com/api/v1/orders/", json=page1, status=200)
+        rsps_lib.add(rsps_lib.GET, "https://oda.com/api/v1/orders/", json=ORDERS_RESPONSE_PAGE2, status=200)
+        orders = get_orders(make_session(), from_date=date(2025, 10, 1))
+        order_numbers = [o["order_number"] for o in orders]
+        assert "tk5az2" in order_numbers
+        assert "old123" in order_numbers
+        assert len(rsps_lib.calls) == 2
 
     @rsps_lib.activate
     def test_exits_on_401(self):

@@ -1,4 +1,7 @@
+import re
 import sys
+from datetime import date
+from urllib.parse import urlparse, parse_qs
 
 import click
 import requests
@@ -87,20 +90,79 @@ def get_offers(session: requests.Session) -> list[dict]:
     return result
 
 
-def get_orders(session: requests.Session) -> list[dict]:
-    """Return a flat list of recent orders."""
-    resp = session.get(f"{BASE_URL}/api/v1/orders/")
-    _check_response(resp)
+_NO_MONTHS = {
+    "januar": 1, "februar": 2, "mars": 3, "april": 4,
+    "mai": 5, "juni": 6, "juli": 7, "august": 8,
+    "september": 9, "oktober": 10, "november": 11, "desember": 12,
+}
+
+
+def _parse_month_group(name: str, current_year: int) -> date:
+    """Parse a Norwegian month group name like 'Mars' or 'Desember 2025' to a date."""
+    lower = name.lower().strip()
+    m = re.match(r"(\w+)\s+(\d{4})", lower)
+    if m:
+        month = _NO_MONTHS.get(m.group(1), 1)
+        year = int(m.group(2))
+    else:
+        month = _NO_MONTHS.get(lower, 1)
+        year = current_year
+    return date(year, month, 1)
+
+
+def get_orders(
+    session: requests.Session,
+    from_date: date | None = None,
+    to_date: date | None = None,
+) -> list[dict]:
+    """Return a flat list of orders, optionally filtered by date range.
+
+    Uses the API's through-date cursor for the to_date cutoff, then paginates
+    backwards and filters client-side for from_date.
+    """
+    params = {}
+    if to_date:
+        params["through-date"] = to_date.isoformat()
+
+    current_year = date.today().year
     orders = []
-    for month in resp.json().get("results", []):
-        for order in month.get("orders", []):
-            delivery = order.get("delivery") or {}
-            orders.append({
-                "order_number": order["order_number"],
-                "delivery_time": delivery.get("delivery_time", ""),
-                "gross_amount": order.get("gross_amount"),
-                "currency": order.get("currency", "NOK"),
-            })
+    url = f"{BASE_URL}/api/v1/orders/"
+
+    while url:
+        resp = session.get(url, params=params)
+        _check_response(resp)
+        params = {}  # only on first request
+        data = resp.json()
+
+        oldest_month_start = None
+        for month in data.get("results", []):
+            month_start = _parse_month_group(month["name"], current_year)
+            if oldest_month_start is None or month_start < oldest_month_start:
+                oldest_month_start = month_start
+            if from_date and month_start < date(from_date.year, from_date.month, 1):
+                continue
+            for order in month.get("orders", []):
+                delivery = order.get("delivery") or {}
+                orders.append({
+                    "order_number": order["order_number"],
+                    "delivery_time": delivery.get("delivery_time", ""),
+                    "gross_amount": order.get("gross_amount"),
+                    "currency": order.get("currency", "NOK"),
+                })
+
+        # Paginate if we haven't gone back far enough yet
+        get_more_url = data.get("get_more_url")
+        if from_date and get_more_url and data.get("has_more"):
+            # Extract through-date from get_more_url to check if we need another page
+            qs = parse_qs(urlparse(get_more_url).query)
+            cursor_str = (qs.get("through-date") or [""])[0]
+            if cursor_str:
+                cursor = date.fromisoformat(cursor_str)
+                if cursor >= date(from_date.year, from_date.month, 1):
+                    url = get_more_url
+                    continue
+        break
+
     return orders
 
 

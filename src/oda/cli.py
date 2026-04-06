@@ -94,8 +94,12 @@ def tilbud(ctx):
 
 @main.command()
 @click.argument("order_number", required=False)
+@click.option("--from-date", "from_date", type=click.DateTime(formats=["%Y-%m-%d"]),
+              default=None, help="Show orders on or after this date (YYYY-MM-DD).")
+@click.option("--to-date", "to_date", type=click.DateTime(formats=["%Y-%m-%d"]),
+              default=None, help="Show orders on or before this date (YYYY-MM-DD).")
 @click.pass_context
-def orders(ctx, order_number):
+def orders(ctx, order_number, from_date, to_date):
     """List recent orders, or show items in a specific order."""
     session = get_session()
     if order_number:
@@ -105,7 +109,9 @@ def orders(ctx, order_number):
         else:
             click.echo(format_order_items(items))
     else:
-        order_list = get_orders(session)
+        from_d = from_date.date() if from_date else None
+        to_d = to_date.date() if to_date else None
+        order_list = get_orders(session, from_date=from_d, to_date=to_d)
         if _use_json(ctx):
             output(order_list)
         else:

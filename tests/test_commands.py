@@ -216,6 +216,17 @@ class TestOrders:
         data = json.loads(result.output)
         assert data[0]["order_number"] == "tk5az2"
 
+    def test_from_date_and_to_date_passed_to_get_orders(self):
+        from datetime import date as dt
+        runner = CliRunner()
+        with patch("oda.cli.get_session", return_value=make_session()), \
+             patch("oda.cli.get_orders", return_value=ORDERS) as mock_orders:
+            result = runner.invoke(main, ["orders", "--from-date", "2025-01-01", "--to-date", "2025-12-31"])
+        _, kwargs = mock_orders.call_args
+        assert kwargs["from_date"] == dt(2025, 1, 1)
+        assert kwargs["to_date"] == dt(2025, 12, 31)
+        assert result.exit_code == 0
+
 
 class TestCartRemove:
     def test_calls_remove_from_cart_with_product_id(self):
