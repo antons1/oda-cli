@@ -17,14 +17,9 @@ def make_session():
 
 
 SEARCH_RESPONSE = {
-    "type": "mixed",
+    "type": "product",
     "attributes": {"total_count": 2},
     "items": [
-        {
-            "id": 49,
-            "type": "category",
-            "attributes": {"name": "Melk", "uri": "/no/categories/49-melk/"},
-        },
         {
             "id": 132,
             "type": "product",
@@ -52,16 +47,18 @@ SEARCH_RESPONSE = {
 }
 
 CART_RESPONSE = {
-    "items": [
+    "groups": [
         {
-            "id": 1001,
-            "product": {
-                "id": 132,
-                "full_name": "Tine Lettmelk 1,75 l",
-                "gross_price": "36.00",
-            },
-            "quantity": 2,
-            "gross_price": "72.00",
+            "items": [
+                {
+                    "product": {
+                        "id": 132,
+                        "full_name": "Tine Lettmelk 1,75 l",
+                    },
+                    "quantity": 2,
+                    "display_price_total": "72.00",
+                }
+            ]
         }
     ]
 }
@@ -75,15 +72,14 @@ class TestSearch:
                      json=SEARCH_RESPONSE, status=200)
         search(make_session(), "melk")
         assert rsps_lib.calls[0].request.url == \
-            "https://oda.com/api/v1/search/mixed/?q=melk&type=mixed"
+            "https://oda.com/api/v1/search/mixed/?q=melk&type=product"
 
     @rsps_lib.activate
-    def test_filters_to_product_type(self):
+    def test_returns_all_items(self):
         rsps_lib.add(rsps_lib.GET,
                      "https://oda.com/api/v1/search/mixed/",
                      json=SEARCH_RESPONSE, status=200)
         results = search(make_session(), "melk")
-        assert all(r["type"] == "product" for r in results)
         assert len(results) == 2
 
     @rsps_lib.activate
@@ -144,7 +140,7 @@ class TestGetCart:
     def test_returns_empty_list_for_empty_cart(self):
         rsps_lib.add(rsps_lib.GET,
                      "https://oda.com/api/v1/cart/",
-                     json={"items": []}, status=200)
+                     json={"groups": []}, status=200)
         assert get_cart(make_session()) == []
 
     @rsps_lib.activate
@@ -204,7 +200,7 @@ class TestRemoveFromCart:
     def test_noop_when_product_not_in_cart(self):
         rsps_lib.add(rsps_lib.GET,
                      "https://oda.com/api/v1/cart/",
-                     json={"items": []}, status=200)
+                     json={"groups": []}, status=200)
         remove_from_cart(make_session(), 999)
         # No POST should have been made
         assert len(rsps_lib.calls) == 1

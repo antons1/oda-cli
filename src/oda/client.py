@@ -28,7 +28,7 @@ def search(session: requests.Session, query: str) -> list[dict]:
     """Search Oda for products matching query. Returns normalized product list."""
     resp = session.get(
         f"{BASE_URL}/api/v1/search/mixed/",
-        params={"q": query, "type": "mixed"},
+        params={"q": query, "type": "product"},
     )
     _check_response(resp)
     data = resp.json()
@@ -42,7 +42,6 @@ def search(session: requests.Session, query: str) -> list[dict]:
             "unit": item["attributes"].get("unit_price_quantity_abbreviation"),
         }
         for item in data.get("items", [])
-        if item.get("type") == "product"
     ]
 
 
@@ -54,14 +53,19 @@ def get_cart(session: requests.Session) -> list[dict]:
     )
     _check_response(resp)
     data = resp.json()
+    raw_items = [
+        item
+        for group in data.get("groups", [])
+        for item in group.get("items", [])
+    ]
     return [
         {
             "product_id": item["product"]["id"],
             "name": item["product"].get("full_name", ""),
             "quantity": item["quantity"],
-            "price": item.get("gross_price"),
+            "price": item.get("display_price_total"),
         }
-        for item in data.get("items", [])
+        for item in raw_items
     ]
 
 
@@ -73,7 +77,11 @@ def add_to_cart(session: requests.Session, product_id: int) -> None:
         f"{BASE_URL}/api/v1/cart/items/",
         params={"group_by": "recipes"},
         json={"items": [{"product_id": product_id, "quantity": 1}]},
-        headers={"x-csrftoken": _csrftoken(session)},
+        headers={
+            "x-csrftoken": _csrftoken(session),
+            "referer": f"{BASE_URL}/no/",
+            "origin": BASE_URL,
+        },
     )
     _check_response(resp)
 
@@ -93,6 +101,10 @@ def remove_from_cart(session: requests.Session, product_id: int) -> None:
         f"{BASE_URL}/api/v1/cart/items/",
         params={"group_by": "recipes"},
         json={"items": [{"product_id": product_id, "quantity": -match["quantity"]}]},
-        headers={"x-csrftoken": _csrftoken(session)},
+        headers={
+            "x-csrftoken": _csrftoken(session),
+            "referer": f"{BASE_URL}/no/",
+            "origin": BASE_URL,
+        },
     )
     _check_response(resp)
