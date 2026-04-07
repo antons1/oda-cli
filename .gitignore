@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+dist/
+build/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Editors
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# Secrets / session (stored outside repo at ~/.config/oda/)
+.env
+*.env
+session.json
