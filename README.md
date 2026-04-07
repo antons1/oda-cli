@@ -40,13 +40,13 @@ All commands support `--json` for machine-readable output.
 oda search <query>
 ```
 
-Searches Oda's product catalogue. Returns ID, name, price, and unit price.
+Searches Oda's product catalogue. Returns ID, name, price, unit price, and availability.
 
 ```
 $ oda search melk
-ID     Name                    Price    Unit price
-430    Tine Lettmelk 1% fett   20.60    20.60/l
-437    Tine Helmelk            23.50    23.50/l
+ID     Name                    Price    Unit price    Availability
+430    Tine Lettmelk 1% fett   20.60    20.60/l       available
+437    Tine Helmelk            23.50    23.50/l       available
 ...
 ```
 
@@ -75,8 +75,8 @@ oda tilbud
 Lists products currently on sale, with deal descriptions (e.g. "2 for 59 kr").
 
 ```
-ID     Name              Price    Unit price    Deal
-291    FREIA Helnøtt     29.90    149.50/kg     2 for 49 kr
+ID     Name              Price    Unit price    Deal            Availability
+291    FREIA Helnøtt     29.90    149.50/kg     2 for 49 kr     available
 ...
 ```
 

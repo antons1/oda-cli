@@ -10,12 +10,12 @@ from oda.cli import main
 
 PRODUCTS = [
     {"id": 132, "name": "Tine Lettmelk 1,75 l", "price": "36.00",
-     "unit_price": "20.57", "unit": "l"},
+     "unit_price": "20.57", "unit": "l", "availability": "available"},
 ]
 
 OFFERS = [
     {"id": 291, "name": "FREIA Helnøtt", "price": "29.90",
-     "unit_price": "149.50", "unit": "kg", "deal": "2 for 49 kr"},
+     "unit_price": "149.50", "unit": "kg", "deal": "2 for 49 kr", "availability": "available"},
 ]
 
 RECOMMENDED_GROUPS = [
@@ -35,7 +35,7 @@ ORDER_ITEMS = [
 ]
 
 CART_ITEMS = [
-    {"product_id": 132, "name": "Tine Lettmelk 1,75 l", "quantity": 2, "price": "72.00"},
+    {"product_id": 132, "name": "Tine Lettmelk 1,75 l", "quantity": 2, "price": "72.00", "availability": "available"},
 ]
 
 

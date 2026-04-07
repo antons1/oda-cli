@@ -26,10 +26,11 @@ def format_search_results(products: list[dict]) -> str:
             _val(p.get("name")),
             _val(p.get("price")),
             _unit_price(p.get("unit_price"), p.get("unit")),
+            _val(p.get("availability")),
         ]
         for p in products
     ]
-    return tabulate(rows, headers=["ID", "Name", "Price", "Unit price"],
+    return tabulate(rows, headers=["ID", "Name", "Price", "Unit price", "Availability"],
                     tablefmt="plain", disable_numparse=True)
 
 
@@ -45,10 +46,11 @@ def format_offers(products: list[dict]) -> str:
             _val(p.get("price")),
             _unit_price(p.get("unit_price"), p.get("unit")),
             _val(p.get("deal")),
+            _val(p.get("availability")),
         ]
         for p in products
     ]
-    return tabulate(rows, headers=["ID", "Name", "Price", "Unit price", "Deal"],
+    return tabulate(rows, headers=["ID", "Name", "Price", "Unit price", "Deal", "Availability"],
                     tablefmt="plain", disable_numparse=True)
 
 
@@ -115,8 +117,9 @@ def format_cart(items: list[dict]) -> str:
             _val(i.get("name")),
             _val(i.get("quantity")),
             _val(i.get("price")),
+            _val(i.get("availability")),
         ]
         for i in items
     ]
-    return tabulate(rows, headers=["ID", "Name", "Qty", "Price"],
+    return tabulate(rows, headers=["ID", "Name", "Qty", "Price", "Availability"],
                     tablefmt="plain", disable_numparse=True)

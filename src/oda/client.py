@@ -29,12 +29,14 @@ def _csrftoken(session: requests.Session) -> str:
 
 def _normalize_product(p: dict) -> dict:
     """Normalize a product dict (either from attributes or direct product fields)."""
+    availability = p.get("availability") or {}
     return {
         "id": p["id"],
         "name": p.get("full_name", ""),
         "price": p.get("gross_price"),
         "unit_price": p.get("gross_unit_price"),
         "unit": p.get("unit_price_quantity_abbreviation"),
+        "availability": availability.get("code", ""),
     }
 
 
@@ -195,15 +197,18 @@ def get_cart(session: requests.Session) -> list[dict]:
         for group in data.get("groups", [])
         for item in group.get("items", [])
     ]
-    return [
-        {
-            "product_id": item["product"]["id"],
-            "name": item["product"].get("full_name", ""),
+    result = []
+    for item in raw_items:
+        product = item["product"]
+        availability = product.get("availability") or {}
+        result.append({
+            "product_id": product["id"],
+            "name": product.get("full_name", ""),
             "quantity": item["quantity"],
             "price": item.get("display_price_total"),
-        }
-        for item in raw_items
-    ]
+            "availability": availability.get("code", ""),
+        })
+    return result
 
 
 def add_to_cart(session: requests.Session, product_id: int) -> None:

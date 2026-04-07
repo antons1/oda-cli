@@ -5,14 +5,14 @@ from oda.formatter import format_search_results, format_cart
 
 PRODUCTS = [
     {"id": 132, "type": "product", "name": "Tine Lettmelk 1,75 l",
-     "price": "36.00", "unit_price": "20.57", "unit": "l"},
+     "price": "36.00", "unit_price": "20.57", "unit": "l", "availability": "available"},
     {"id": 155, "type": "product", "name": "Q Melk Lett 1,75 l",
-     "price": "33.70", "unit_price": "19.26", "unit": "l"},
+     "price": "33.70", "unit_price": "19.26", "unit": "l", "availability": "out_of_stock"},
 ]
 
 CART_ITEMS = [
-    {"product_id": 132, "name": "Tine Lettmelk 1,75 l", "quantity": 2, "price": "72.00"},
-    {"product_id": 155, "name": "Q Melk Lett 1,75 l", "quantity": 1, "price": "33.70"},
+    {"product_id": 132, "name": "Tine Lettmelk 1,75 l", "quantity": 2, "price": "72.00", "availability": "available"},
+    {"product_id": 155, "name": "Q Melk Lett 1,75 l", "quantity": 1, "price": "33.70", "availability": "out_of_stock"},
 ]
 
 

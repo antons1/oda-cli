@@ -46,12 +46,12 @@ Returns a list of products matching the query.
 
 ```json
 [
-  {"id": 430, "name": "Tine Lettmelk 1% fett", "price": "20.60", "unit_price": "20.60", "unit": "l"},
-  {"id": 437, "name": "Tine Helmelk", "price": "23.50", "unit_price": "23.50", "unit": "l"}
+  {"id": 430, "name": "Tine Lettmelk 1% fett", "price": "20.60", "unit_price": "20.60", "unit": "l", "availability": "available"},
+  {"id": 437, "name": "Tine Helmelk", "price": "23.50", "unit_price": "23.50", "unit": "l", "availability": "available"}
 ]
 ```
 
-Key fields: `id` (use for cart operations), `name`, `price` (NOK), `unit_price`, `unit`.
+Key fields: `id` (use for cart operations), `name`, `price` (NOK), `unit_price`, `unit`, `availability` (e.g. `available`, `out_of_stock`, `available_later`).
 
 Product IDs are stable — save them for reuse in cart operations.
 
@@ -68,7 +68,7 @@ Returns grouped product lists personalised to the user's purchase history.
   {
     "group_id": "likely-to-buy-products",
     "group_title": "Varer vi tror du trenger nå",
-    "products": [{"id": 132, "name": "Tine Lettmelk 1,75 l", ...}]
+    "products": [{"id": 132, "name": "Tine Lettmelk 1,75 l", "availability": "available", ...}]
   },
   {
     "group_id": "most-purchased-products",
@@ -100,7 +100,7 @@ Returns products currently on sale. Includes a `deal` field describing the offer
 
 ```json
 [
-  {"id": 291, "name": "FREIA Helnøtt", "price": "29.90", "unit_price": "149.50", "unit": "kg", "deal": "2 for 49 kr"}
+  {"id": 291, "name": "FREIA Helnøtt", "price": "29.90", "unit_price": "149.50", "unit": "kg", "deal": "2 for 49 kr", "availability": "available"}
 ]
 ```
 
@@ -116,7 +116,7 @@ Returns current cart contents.
 
 ```json
 [
-  {"product_id": 132, "name": "Tine Lettmelk 1,75 l", "quantity": 2, "price": "72.00"}
+  {"product_id": 132, "name": "Tine Lettmelk 1,75 l", "quantity": 2, "price": "72.00", "availability": "available"}
 ]
 ```
 
@@ -192,6 +192,7 @@ Use order history to reconstruct a previous shopping list or analyse spending.
 - Always use `--json` when you need to process output programmatically.
 - Use `recommended` before `search` — it's faster and more likely to find the right product IDs.
 - Product IDs are stable across sessions. Cache them if you're building a recurring list.
+- Check the `availability` field before adding products to the cart. Prefer `available` products; warn the user about `out_of_stock` or `available_later` items.
 - When adding multiple units of a product, call `oda cart add <id>` once per unit.
 - If a command fails with a non-zero exit code, report the error and do not retry automatically.
 - Never attempt to log in on the user's behalf — always ask them to run `oda login`.

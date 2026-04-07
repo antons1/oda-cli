@@ -34,6 +34,7 @@ SEARCH_RESPONSE = {
                 "gross_price": "36.00",
                 "gross_unit_price": "20.57",
                 "unit_price_quantity_abbreviation": "l",
+                "availability": {"is_available": True, "description": "", "description_short": "", "code": "available"},
             },
         },
         {
@@ -45,6 +46,7 @@ SEARCH_RESPONSE = {
                 "gross_price": "33.70",
                 "gross_unit_price": "19.26",
                 "unit_price_quantity_abbreviation": "l",
+                "availability": {"is_available": False, "description": "Midlertidig utsolgt", "description_short": "Utsolgt", "code": "out_of_stock"},
             },
         },
     ],
@@ -59,6 +61,7 @@ CART_RESPONSE = {
                     "product": {
                         "id": 132,
                         "full_name": "Tine Lettmelk 1,75 l",
+                        "availability": {"is_available": True, "description": "", "description_short": "", "code": "available"},
                     },
                     "quantity": 2,
                     "display_price_total": "72.00",
@@ -99,6 +102,7 @@ class TestSearch:
         assert first["price"] == "36.00"
         assert first["unit_price"] == "20.57"
         assert first["unit"] == "l"
+        assert first["availability"] == "available"
 
     @rsps_lib.activate
     def test_returns_empty_list_when_no_products(self):
@@ -140,6 +144,7 @@ class TestGetCart:
         assert item["name"] == "Tine Lettmelk 1,75 l"
         assert item["quantity"] == 2
         assert item["price"] == "72.00"
+        assert item["availability"] == "available"
 
     @rsps_lib.activate
     def test_returns_empty_list_for_empty_cart(self):
@@ -234,6 +239,7 @@ RECOMMENDED_RESPONSE = {
                     "gross_price": "36.00",
                     "gross_unit_price": "20.57",
                     "unit_price_quantity_abbreviation": "l",
+                    "availability": {"is_available": True, "code": "available"},
                 }
             ],
         },
@@ -247,6 +253,7 @@ RECOMMENDED_RESPONSE = {
                     "gross_price": "23.50",
                     "gross_unit_price": "23.50",
                     "unit_price_quantity_abbreviation": "l",
+                    "availability": {"is_available": True, "code": "available"},
                 }
             ],
         },
@@ -268,6 +275,7 @@ OFFERS_RESPONSE = {
                 "unit_price_quantity_abbreviation": "kg",
                 "promotion": {"title": "2 for 49 kr", "description_short": "2 for 49 kr"},
                 "discount": None,
+                "availability": {"is_available": True, "code": "available"},
             },
         }
     ],
@@ -413,6 +421,7 @@ class TestGetOffers:
                         "unit_price_quantity_abbreviation": "kg",
                         "promotion": None,
                         "discount": {"description_short": "Salg!"},
+                        "availability": {"is_available": True, "code": "available"},
                     },
                 }
             ],
