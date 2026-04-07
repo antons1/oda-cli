@@ -2,6 +2,15 @@
 
 CLI for searching groceries and managing a shopping cart on Oda.no. Built for personal use and Claude agent automation.
 
+## Setup
+
+```bash
+pip install -e ".[dev]"       # install with dev deps
+
+# Install the agent skill globally (copy once after cloning):
+cp .claude/skills/oda/SKILL.md ~/.claude/skills/oda/SKILL.md
+```
+
 ## Commands
 
 ```bash
