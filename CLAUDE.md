@@ -56,7 +56,7 @@ Django CSRF requires three things on mutating requests:
 | Get CSRF cookie | GET | `/no/user/login/` |
 | Login | POST | `/api/v1/user/login/` |
 | Search | GET | `/api/v1/search/mixed/?q=<q>&type=product` |
-| Recommended | GET | `/api/v1/products/recommended/` |
+| Recommended (404 anonymously 2026-12-27; unused by Oda's frontend) | GET | `/api/v1/products/recommended/` |
 | Bonus products | GET | `/api/v1/search/mixed/?q=&type=product&bonus=true` |
 | On-sale products | GET | `/api/v1/search/mixed/?q=&type=product&on_sale=true` |
 | Cart | GET | `/api/v1/cart/?group-by=recipes` |
@@ -91,7 +91,9 @@ Cart uses delta quantities (not absolute):
 
 ### Session handling
 
-`get_session()` loads cookies from `~/.config/oda/session.json`. On 401/403, `_check_response()` exits with "Session expired. Run: oda login".
+`get_session()` loads cookies from `~/.config/oda/session.json`; it does not check that they are still valid. On 401/403, `_check_response()` exits with "Session expired. Run: oda login".
+
+The cart endpoints answer anonymous sessions with 200 and an empty cart, so a status check on them proves nothing. Call `_require_login()` before any request like that.
 
 ### Testing
 

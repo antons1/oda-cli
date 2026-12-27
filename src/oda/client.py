@@ -19,6 +19,16 @@ def _check_response(resp: requests.Response) -> None:
         sys.exit(1)
 
 
+def _require_login(session: requests.Session) -> None:
+    """Exit unless Oda recognises the session as logged in.
+
+    Oda serves the cart endpoints to anonymous and expired sessions too: they
+    answer 200 with an empty cart. The orders list requires login, so it is
+    used to tell the two apart.
+    """
+    _check_response(session.get(f"{BASE_URL}/api/v1/orders/"))
+
+
 def _csrftoken(session: requests.Session) -> str:
     token = session.cookies.get("csrftoken", "")
     if not token:
@@ -53,6 +63,17 @@ def search(session: requests.Session, query: str) -> list[dict]:
 def get_recommended(session: requests.Session) -> list[dict]:
     """Return 'Ditt Oda' product groups (likely-to-buy and most-purchased)."""
     resp = session.get(f"{BASE_URL}/api/v1/products/recommended/")
+    if resp.status_code == 404:
+        # The 404 has only been observed anonymously, so the request is still
+        # made. A dead session must be reported as such, not as a missing
+        # endpoint.
+        _require_login(session)
+        click.echo(
+            "Oda no longer offers the recommended products endpoint, "
+            "so 'oda recommended' does not work.",
+            err=True,
+        )
+        sys.exit(1)
     _check_response(resp)
     return [
         {
@@ -186,6 +207,7 @@ def get_order(session: requests.Session, order_number: str) -> list[dict]:
 
 def get_cart(session: requests.Session) -> list[dict]:
     """Return current cart items as a normalized list."""
+    _require_login(session)
     resp = session.get(
         f"{BASE_URL}/api/v1/cart/",
         params={"group-by": "recipes"},
@@ -213,6 +235,7 @@ def get_cart(session: requests.Session) -> list[dict]:
 
 def add_to_cart(session: requests.Session, product_id: int) -> None:
     """Add one unit of product_id to the cart."""
+    _require_login(session)
     # Note: POST uses group_by (underscore); GET /cart/ uses group-by (hyphen) — both are
     # intentional, matching the actual Oda frontend API parameters.
     resp = session.post(
@@ -232,7 +255,8 @@ def remove_from_cart(session: requests.Session, product_id: int) -> None:
     """Remove all units of product_id from the cart.
 
     Fetches the current cart to determine quantity, then sends a negative delta.
-    No-op if the product is not in the cart.
+    No-op if the product is not in the cart. The fetch goes through get_cart,
+    which also enforces login.
     """
     items = get_cart(session)
     match = next((i for i in items if i["product_id"] == product_id), None)

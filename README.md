@@ -28,7 +28,7 @@ export ODA_PASSWORD=yourpassword
 oda login
 ```
 
-If the session expires, all commands will print `Session expired. Run: oda login`.
+Commands that use your account (`cart`, `orders`, `recommended`) exit with an error and print `Session expired. Run: oda login` when the session is no longer logged in. `search`, `bonus` and `tilbud` also work anonymously.
 
 ## Commands
 
@@ -56,7 +56,9 @@ ID     Name                    Price    Unit price    Availability
 oda recommended
 ```
 
-Shows your personalised product lists — items Oda thinks you need now, and your most frequently purchased products.
+**Probably not working:** Oda's website no longer uses the endpoint behind this command, and it answered 404 to an anonymous request on 2026-12-27. A logged-in request is not verified. On a 404 the command says so and exits with an error.
+
+It was built to show your personalised product lists — items Oda thinks you need now, and your most frequently purchased products.
 
 ### Bonus
 
@@ -136,6 +138,7 @@ oda --json cart show
 ## Notes
 
 - Oda uses a Django backend. CSRF token must be obtained from `GET /no/user/login/` (not from `/`) and sent as both a cookie and `x-csrftoken` header on mutating requests.
+- The cart endpoints also answer anonymous requests (200, empty cart), so every cart command first checks that the session is logged in by fetching the orders list.
 - The cart API changed from a top-level `items[]` structure to `groups[*].items[]` at some point. The current implementation handles the new structure.
 - Search uses `type=product` to get actual products; `type=mixed` returns categories and product lists for generic queries like "melk".
 - Orders are paginated by month using a `through-date` cursor. `--to-date` is passed directly to the API; `--from-date` is handled by following pagination until the cursor passes the requested date.
