@@ -56,7 +56,7 @@ Django CSRF requires three things on mutating requests:
 | Get CSRF cookie | GET | `/no/user/login/` |
 | Login | POST | `/api/v1/user/login/` |
 | Search | GET | `/api/v1/search/mixed/?q=<q>&type=product` |
-| Recommended (404 since at least 2026-12-27) | GET | `/api/v1/products/recommended/` |
+| Recommended (404 anonymously 2026-12-27; unused by Oda's frontend) | GET | `/api/v1/products/recommended/` |
 | Bonus products | GET | `/api/v1/search/mixed/?q=&type=product&bonus=true` |
 | On-sale products | GET | `/api/v1/search/mixed/?q=&type=product&on_sale=true` |
 | Cart | GET | `/api/v1/cart/?group-by=recipes` |

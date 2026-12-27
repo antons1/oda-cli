@@ -64,7 +64,9 @@ def get_recommended(session: requests.Session) -> list[dict]:
     """Return 'Ditt Oda' product groups (likely-to-buy and most-purchased)."""
     resp = session.get(f"{BASE_URL}/api/v1/products/recommended/")
     if resp.status_code == 404:
-        # A dead session must be reported as such, not as a missing endpoint.
+        # The 404 has only been observed anonymously, so the request is still
+        # made. A dead session must be reported as such, not as a missing
+        # endpoint.
         _require_login(session)
         click.echo(
             "Oda no longer offers the recommended products endpoint, "
@@ -253,7 +255,8 @@ def remove_from_cart(session: requests.Session, product_id: int) -> None:
     """Remove all units of product_id from the cart.
 
     Fetches the current cart to determine quantity, then sends a negative delta.
-    No-op if the product is not in the cart.
+    No-op if the product is not in the cart. The fetch goes through get_cart,
+    which also enforces login.
     """
     items = get_cart(session)
     match = next((i for i in items if i["product_id"] == product_id), None)

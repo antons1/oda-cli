@@ -56,7 +56,7 @@ ID     Name                    Price    Unit price    Availability
 oda recommended
 ```
 
-**Currently not working:** Oda's website no longer uses the endpoint behind this command, and it answered 404 to an anonymous request on 2026-12-27. The command says so and exits with an error.
+**Probably not working:** Oda's website no longer uses the endpoint behind this command, and it answered 404 to an anonymous request on 2026-12-27. A logged-in request is not verified. On a 404 the command says so and exits with an error.
 
 It was built to show your personalised product lists — items Oda thinks you need now, and your most frequently purchased products.
 

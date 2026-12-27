@@ -16,11 +16,11 @@ You have access to the `oda` CLI which interacts with Oda.no (Norwegian online g
 
 Full path: `/Library/Frameworks/Python.framework/Versions/3.13/bin/oda`
 
-Always use `--json` flag for machine-readable output. Use `2>/dev/null` to suppress stderr.
+Always use `--json` flag for machine-readable output. Keep stderr: error messages such as "Session expired" are printed there.
 
 Example:
 ```
-oda --json search melk 2>/dev/null
+oda --json search melk
 ```
 
 ## Authentication
@@ -57,7 +57,7 @@ Product IDs are stable — save them for reuse in cart operations.
 
 ### Ditt Oda — recommended products
 
-**Currently not working:** Oda no longer offers the endpoint, so this command exits with an error. Use `oda --json orders` and order details to find what the user usually buys. Skip the `recommended` steps below.
+**Probably not working:** the endpoint answered 404 anonymously on 2026-12-27 and Oda's website no longer uses it; a logged-in request is not verified. If the command exits with an error, use `oda --json orders` and order details to find what the user usually buys, and skip the `recommended` steps below.
 
 ```bash
 oda --json recommended
