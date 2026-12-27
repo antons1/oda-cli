@@ -91,7 +91,9 @@ Cart uses delta quantities (not absolute):
 
 ### Session handling
 
-`get_session()` loads cookies from `~/.config/oda/session.json`. On 401/403, `_check_response()` exits with "Session expired. Run: oda login".
+`get_session()` loads cookies from `~/.config/oda/session.json`; it does not check that they are still valid. On 401/403, `_check_response()` exits with "Session expired. Run: oda login".
+
+The cart endpoints answer anonymous sessions with 200 and an empty cart, so a status check on them proves nothing. Call `_require_login()` before any request like that.
 
 ### Testing
 

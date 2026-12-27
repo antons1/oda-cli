@@ -19,6 +19,16 @@ def _check_response(resp: requests.Response) -> None:
         sys.exit(1)
 
 
+def _require_login(session: requests.Session) -> None:
+    """Exit unless Oda recognises the session as logged in.
+
+    Oda serves the cart endpoints to anonymous and expired sessions too: they
+    answer 200 with an empty cart. The orders list requires login, so it is
+    used to tell the two apart.
+    """
+    _check_response(session.get(f"{BASE_URL}/api/v1/orders/"))
+
+
 def _csrftoken(session: requests.Session) -> str:
     token = session.cookies.get("csrftoken", "")
     if not token:
@@ -186,6 +196,7 @@ def get_order(session: requests.Session, order_number: str) -> list[dict]:
 
 def get_cart(session: requests.Session) -> list[dict]:
     """Return current cart items as a normalized list."""
+    _require_login(session)
     resp = session.get(
         f"{BASE_URL}/api/v1/cart/",
         params={"group-by": "recipes"},
@@ -213,6 +224,7 @@ def get_cart(session: requests.Session) -> list[dict]:
 
 def add_to_cart(session: requests.Session, product_id: int) -> None:
     """Add one unit of product_id to the cart."""
+    _require_login(session)
     # Note: POST uses group_by (underscore); GET /cart/ uses group-by (hyphen) — both are
     # intentional, matching the actual Oda frontend API parameters.
     resp = session.post(

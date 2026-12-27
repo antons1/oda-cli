@@ -72,6 +72,15 @@ CART_RESPONSE = {
 }
 
 
+def mock_login_check(status=200):
+    """Mock the endpoint used to tell a logged-in session from an anonymous one."""
+    rsps_lib.add(rsps_lib.GET, "https://oda.com/api/v1/orders/", json={}, status=status)
+
+
+def calls_with_method(method):
+    return [c for c in rsps_lib.calls if c.request.method == method]
+
+
 class TestSearch:
     @rsps_lib.activate
     def test_calls_correct_url(self):
@@ -126,14 +135,16 @@ class TestSearch:
 class TestGetCart:
     @rsps_lib.activate
     def test_calls_correct_url(self):
+        mock_login_check()
         rsps_lib.add(rsps_lib.GET,
                      "https://oda.com/api/v1/cart/",
                      json=CART_RESPONSE, status=200)
         get_cart(make_session())
-        assert "group-by=recipes" in rsps_lib.calls[0].request.url
+        assert "group-by=recipes" in calls_with_method("GET")[-1].request.url
 
     @rsps_lib.activate
     def test_returns_normalized_cart_items(self):
+        mock_login_check()
         rsps_lib.add(rsps_lib.GET,
                      "https://oda.com/api/v1/cart/",
                      json=CART_RESPONSE, status=200)
@@ -148,6 +159,7 @@ class TestGetCart:
 
     @rsps_lib.activate
     def test_returns_empty_list_for_empty_cart(self):
+        mock_login_check()
         rsps_lib.add(rsps_lib.GET,
                      "https://oda.com/api/v1/cart/",
                      json={"groups": []}, status=200)
@@ -155,6 +167,7 @@ class TestGetCart:
 
     @rsps_lib.activate
     def test_exits_on_401(self):
+        mock_login_check()
         rsps_lib.add(rsps_lib.GET,
                      "https://oda.com/api/v1/cart/",
                      status=401)
@@ -166,24 +179,27 @@ class TestGetCart:
 class TestAddToCart:
     @rsps_lib.activate
     def test_posts_correct_body(self):
+        mock_login_check()
         rsps_lib.add(rsps_lib.POST,
                      "https://oda.com/api/v1/cart/items/",
                      json=CART_RESPONSE, status=200)
         add_to_cart(make_session(), 132)
-        body = json.loads(rsps_lib.calls[0].request.body)
+        body = json.loads(calls_with_method("POST")[0].request.body)
         assert body["items"][0]["product_id"] == 132
         assert body["items"][0]["quantity"] == 1
 
     @rsps_lib.activate
     def test_sends_csrftoken_header(self):
+        mock_login_check()
         rsps_lib.add(rsps_lib.POST,
                      "https://oda.com/api/v1/cart/items/",
                      json=CART_RESPONSE, status=200)
         add_to_cart(make_session(), 132)
-        assert rsps_lib.calls[0].request.headers.get("x-csrftoken") == "testcsrf"
+        assert calls_with_method("POST")[0].request.headers.get("x-csrftoken") == "testcsrf"
 
     @rsps_lib.activate
     def test_exits_on_401(self):
+        mock_login_check()
         rsps_lib.add(rsps_lib.POST,
                      "https://oda.com/api/v1/cart/items/",
                      status=401)
@@ -195,6 +211,7 @@ class TestAddToCart:
 class TestRemoveFromCart:
     @rsps_lib.activate
     def test_posts_negative_quantity(self):
+        mock_login_check()
         rsps_lib.add(rsps_lib.GET,
                      "https://oda.com/api/v1/cart/",
                      json=CART_RESPONSE, status=200)
@@ -202,21 +219,22 @@ class TestRemoveFromCart:
                      "https://oda.com/api/v1/cart/items/",
                      json={}, status=200)
         remove_from_cart(make_session(), 132)
-        body = json.loads(rsps_lib.calls[1].request.body)
+        body = json.loads(calls_with_method("POST")[0].request.body)
         assert body["items"][0]["product_id"] == 132
         assert body["items"][0]["quantity"] == -2  # negative of current qty
 
     @rsps_lib.activate
     def test_noop_when_product_not_in_cart(self):
+        mock_login_check()
         rsps_lib.add(rsps_lib.GET,
                      "https://oda.com/api/v1/cart/",
                      json={"groups": []}, status=200)
         remove_from_cart(make_session(), 999)
-        # No POST should have been made
-        assert len(rsps_lib.calls) == 1
+        assert calls_with_method("POST") == []
 
     @rsps_lib.activate
     def test_sends_csrftoken_header(self):
+        mock_login_check()
         rsps_lib.add(rsps_lib.GET,
                      "https://oda.com/api/v1/cart/",
                      json=CART_RESPONSE, status=200)
@@ -224,7 +242,7 @@ class TestRemoveFromCart:
                      "https://oda.com/api/v1/cart/items/",
                      json={}, status=200)
         remove_from_cart(make_session(), 132)
-        assert rsps_lib.calls[1].request.headers.get("x-csrftoken") == "testcsrf"
+        assert calls_with_method("POST")[0].request.headers.get("x-csrftoken") == "testcsrf"
 
 
 RECOMMENDED_RESPONSE = {
