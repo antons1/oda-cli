@@ -385,6 +385,30 @@ class TestGetRecommended:
         assert exc_info.value.code == 1
 
 
+class TestGetRecommendedNotFound:
+    URL = "https://oda.com/api/v1/products/recommended/"
+
+    @rsps_lib.activate
+    def test_anonymous_session_is_told_to_log_in(self, capsys):
+        rsps_lib.add(rsps_lib.GET, self.URL, status=404)
+        mock_login_check(status=401)
+        with pytest.raises(SystemExit) as exc_info:
+            get_recommended(make_session())
+        assert exc_info.value.code == 1
+        assert "oda login" in capsys.readouterr().err
+
+    @rsps_lib.activate
+    def test_logged_in_session_is_told_the_endpoint_is_gone(self, capsys):
+        rsps_lib.add(rsps_lib.GET, self.URL, status=404)
+        mock_login_check()
+        with pytest.raises(SystemExit) as exc_info:
+            get_recommended(make_session())
+        assert exc_info.value.code == 1
+        err = capsys.readouterr().err
+        assert "no longer" in err
+        assert "oda login" not in err
+
+
 class TestGetBonus:
     @rsps_lib.activate
     def test_calls_correct_url(self):

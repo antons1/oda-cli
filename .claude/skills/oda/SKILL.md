@@ -57,6 +57,8 @@ Product IDs are stable — save them for reuse in cart operations.
 
 ### Ditt Oda — recommended products
 
+**Currently not working:** Oda no longer offers the endpoint, so this command exits with an error. Use `oda --json orders` and order details to find what the user usually buys. Skip the `recommended` steps below.
+
 ```bash
 oda --json recommended
 ```

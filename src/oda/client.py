@@ -63,6 +63,15 @@ def search(session: requests.Session, query: str) -> list[dict]:
 def get_recommended(session: requests.Session) -> list[dict]:
     """Return 'Ditt Oda' product groups (likely-to-buy and most-purchased)."""
     resp = session.get(f"{BASE_URL}/api/v1/products/recommended/")
+    if resp.status_code == 404:
+        # A dead session must be reported as such, not as a missing endpoint.
+        _require_login(session)
+        click.echo(
+            "Oda no longer offers the recommended products endpoint, "
+            "so 'oda recommended' does not work.",
+            err=True,
+        )
+        sys.exit(1)
     _check_response(resp)
     return [
         {
