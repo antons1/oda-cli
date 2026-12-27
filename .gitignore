@@ -21,3 +21,4 @@ htmlcov/
 .env
 *.env
 session.json
+.venv/
